@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'upiHandle', 'bankName',
+          'monthlyIncomeInr', 'monthlyBudgetInr', 'monthlyInvestGoalInr',
+          'onboardingDone', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'upiHandle', 'bankName',
+          'monthlyIncomeInr', 'monthlyBudgetInr', 'monthlyInvestGoalInr',
+          'onboardingDone', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.upiHandle is string
+        && data.upiHandle.size() >= 3
+        && data.upiHandle.size() <= 80
+        && data.upiHandle.matches('^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$')
+        && data.bankName is string
+        && data.bankName.size() >= 2
+        && data.bankName.size() <= 60
+        && data.monthlyIncomeInr is int
+        && data.monthlyIncomeInr >= 0
+        && data.monthlyIncomeInr <= 10000000
+        && data.monthlyBudgetInr is int
+        && data.monthlyBudgetInr >= 0
+        && data.monthlyBudgetInr <= 10000000
+        && data.monthlyInvestGoalInr is int
+        && data.monthlyInvestGoalInr >= 0
+        && data.monthlyInvestGoalInr <= 10000000
+        && data.onboardingDone is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'amountInr', 'type', 'category',
+          'upiHandle', 'rail', 'txDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'amountInr', 'type', 'category',
+          'upiHandle', 'rail', 'txDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 80
+        && data.amountInr is int
+        && data.amountInr >= 1
+        && data.amountInr <= 10000000
+        && data.type is string
+        && data.type.size() <= 16
+        && data.type in ['expense', 'income']
+        && data.category is string
+        && data.category.size() <= 40
+        && data.category in [
+          'Food & Dining', 'Rent & Bills', 'Commute & Fuel', 'Groceries',
+          'Shopping', 'Entertainment', 'Salary & Income', 'Investment Transfer'
+        ]
+        && data.upiHandle is string
+        && data.upiHandle.size() <= 80
+        && data.rail is string
+        && data.rail.size() <= 24
+        && data.rail in ['GPay UPI', 'PhonePe UPI', 'Paytm UPI', 'BHIM UPI', 'Bank Transfer']
+        && data.txDate is string
+        && data.txDate.size() == 10
+        && data.txDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategoryBudget(data) {
+      return data.keys().hasAll(['ownerId', 'category', 'limitInr', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'category', 'limitInr', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.category is string
+        && data.category.size() <= 40
+        && data.category in [
+          'Food & Dining', 'Rent & Bills', 'Commute & Fuel',
+          'Groceries', 'Shopping', 'Entertainment'
+        ]
+        && data.limitInr is int
+        && data.limitInr >= 0
+        && data.limitInr <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvestment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'assetType', 'monthlySipInr',
+          'investedInr', 'currentValueInr', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'assetType', 'monthlySipInr',
+          'investedInr', 'currentValueInr', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.assetType is string
+        && data.assetType.size() <= 32
+        && data.assetType in ['Mutual Fund SIP', 'Index ETF', 'PPF / Debt', 'Digital Gold']
+        && data.monthlySipInr is int
+        && data.monthlySipInr >= 0
+        && data.monthlySipInr <= 10000000
+        && data.investedInr is int
+        && data.investedInr >= 0
+        && data.investedInr <= 50000000
+        && data.currentValueInr is int
+        && data.currentValueInr >= 0
+        && data.currentValueInr <= 50000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoal(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'targetInr', 'savedInr',
+          'targetDate', 'category', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'targetInr', 'savedInr',
+          'targetDate', 'category', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.targetInr is int
+        && data.targetInr >= 1
+        && data.targetInr <= 50000000
+        && data.savedInr is int
+        && data.savedInr >= 0
+        && data.savedInr <= 50000000
+        && data.targetDate is string
+        && data.targetDate.size() == 10
+        && data.targetDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.category is string
+        && data.category.size() <= 24
+        && data.category in ['Emergency', 'Travel', 'Tech', 'Home', 'Education', 'Custom']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecurringItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'amountInr', 'type', 'category',
+          'rail', 'upiHandle', 'dueDay', 'lastLoggedMonth',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'amountInr', 'type', 'category',
+          'rail', 'upiHandle', 'dueDay', 'lastLoggedMonth',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 80
+        && data.amountInr is int
+        && data.amountInr >= 1
+        && data.amountInr <= 10000000
+        && data.type is string
+        && data.type.size() <= 16
+        && data.type in ['expense', 'income']
+        && data.category is string
+        && data.category.size() <= 40
+        && data.category in [
+          'Food & Dining', 'Rent & Bills', 'Commute & Fuel', 'Groceries',
+          'Shopping', 'Entertainment', 'Salary & Income', 'Investment Transfer'
+        ]
+        && data.rail is string
+        && data.rail.size() <= 24
+        && data.rail in ['GPay UPI', 'PhonePe UPI', 'Paytm UPI', 'BHIM UPI', 'Bank Transfer']
+        && data.upiHandle is string
+        && data.upiHandle.size() <= 80
+        && data.dueDay is int
+        && data.dueDay >= 1
+        && data.dueDay <= 31
+        && data.lastLoggedMonth is string
+        && data.lastLoggedMonth.size() <= 7
+        && (data.lastLoggedMonth == '' || data.lastLoggedMonth.matches('^\\d{4}-\\d{2}$'))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'upiHandle', 'bankName', 'monthlyIncomeInr',
+          'monthlyBudgetInr', 'monthlyInvestGoalInr', 'onboardingDone', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(txId)
+        && isSignedIn()
+        && isValidTransaction(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(txId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidTransaction(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'amountInr', 'type', 'category', 'upiHandle', 'rail', 'txDate', 'updatedAt'
+        ]);
+      allow delete: if isValidId(txId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /categoryBudgets/{budgetId} {
+      allow get: if isValidId(budgetId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(budgetId)
+        && isSignedIn()
+        && isValidCategoryBudget(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(budgetId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidCategoryBudget(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().category == existing().category
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['limitInr', 'updatedAt']);
+      allow delete: if isValidId(budgetId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /investments/{investmentId} {
+      allow get: if isValidId(investmentId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(investmentId)
+        && isSignedIn()
+        && isValidInvestment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(investmentId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidInvestment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'assetType', 'monthlySipInr', 'investedInr', 'currentValueInr', 'updatedAt'
+        ]);
+      allow delete: if isValidId(investmentId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /savingsGoals/{goalId} {
+      allow get: if isValidId(goalId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(goalId)
+        && isSignedIn()
+        && isValidGoal(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(goalId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidGoal(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'targetInr', 'savedInr', 'targetDate', 'category', 'updatedAt'
+        ]);
+      allow delete: if isValidId(goalId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /recurringItems/{itemId} {
+      allow get: if isValidId(itemId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(itemId)
+        && isSignedIn()
+        && isValidRecurringItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidRecurringItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'amountInr', 'type', 'category', 'rail',
+          'upiHandle', 'dueDay', 'lastLoggedMonth', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

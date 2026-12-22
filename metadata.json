@@ -1,0 +1,8 @@
+{
+  "name": "Spendy",
+  "description": "Personal finance app for Indian UPI earners: put your monthly budget and monthly investments side by side, spend with a limit, and invest the difference.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

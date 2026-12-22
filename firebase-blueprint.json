@@ -1,0 +1,427 @@
+{
+  "entities": {
+    "SpendyProfile": {
+      "title": "SpendyProfile",
+      "description": "Authenticated user financial profile, UPI handle, and monthly plan targets.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "upiHandle": {
+          "type": "string",
+          "description": "Linked UPI VPA handle (e.g., arjun@okicici).",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$"
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Primary linked Indian bank account label.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "monthlyIncomeInr": {
+          "type": "integer",
+          "description": "Monthly take-home income in INR."
+        },
+        "monthlyBudgetInr": {
+          "type": "integer",
+          "description": "Target monthly spending limit in INR."
+        },
+        "monthlyInvestGoalInr": {
+          "type": "integer",
+          "description": "Target monthly investment allocation in INR."
+        },
+        "onboardingDone": {
+          "type": "boolean",
+          "description": "Whether initial UPI & budget onboarding is complete."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "upiHandle",
+        "bankName",
+        "monthlyIncomeInr",
+        "monthlyBudgetInr",
+        "monthlyInvestGoalInr",
+        "onboardingDone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpendyTransaction": {
+      "title": "SpendyTransaction",
+      "description": "A recorded UPI or bank expense or income transaction in INR.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owning user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Merchant or income description.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "amountInr": {
+          "type": "integer",
+          "description": "Transaction amount in whole INR (> 0)."
+        },
+        "type": {
+          "type": "string",
+          "description": "Expense or income direction.",
+          "enum": ["expense", "income"],
+          "maxLength": 16
+        },
+        "category": {
+          "type": "string",
+          "description": "Spending or income category.",
+          "enum": [
+            "Food & Dining",
+            "Rent & Bills",
+            "Commute & Fuel",
+            "Groceries",
+            "Shopping",
+            "Entertainment",
+            "Salary & Income",
+            "Investment Transfer"
+          ],
+          "maxLength": 40
+        },
+        "upiHandle": {
+          "type": "string",
+          "description": "Counterparty UPI handle or bank reference.",
+          "maxLength": 80
+        },
+        "rail": {
+          "type": "string",
+          "description": "Payment rail.",
+          "enum": ["GPay UPI", "PhonePe UPI", "Paytm UPI", "BHIM UPI", "Bank Transfer"],
+          "maxLength": 24
+        },
+        "txDate": {
+          "type": "string",
+          "description": "ISO date string YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of transaction record."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last transaction edit."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "amountInr",
+        "type",
+        "category",
+        "upiHandle",
+        "rail",
+        "txDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpendyCategoryBudget": {
+      "title": "SpendyCategoryBudget",
+      "description": "Monthly spending cap for a specific expense category in INR.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owning user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Budget category name.",
+          "enum": [
+            "Food & Dining",
+            "Rent & Bills",
+            "Commute & Fuel",
+            "Groceries",
+            "Shopping",
+            "Entertainment"
+          ],
+          "maxLength": 40
+        },
+        "limitInr": {
+          "type": "integer",
+          "description": "Monthly category spending limit in INR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": ["ownerId", "category", "limitInr", "createdAt", "updatedAt"]
+    },
+    "SpendyInvestment": {
+      "title": "SpendyInvestment",
+      "description": "Investment holding or monthly SIP tracked in the user portfolio.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owning user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Fund, ETF, or instrument name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "assetType": {
+          "type": "string",
+          "description": "Asset category.",
+          "enum": ["Mutual Fund SIP", "Index ETF", "PPF / Debt", "Digital Gold"],
+          "maxLength": 32
+        },
+        "monthlySipInr": {
+          "type": "integer",
+          "description": "Monthly recurring SIP amount in INR."
+        },
+        "investedInr": {
+          "type": "integer",
+          "description": "Total principal invested in INR."
+        },
+        "currentValueInr": {
+          "type": "integer",
+          "description": "Current market valuation in INR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "assetType",
+        "monthlySipInr",
+        "investedInr",
+        "currentValueInr",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpendyGoal": {
+      "title": "SpendyGoal",
+      "description": "Named savings goal with target INR amount, saved progress, and target date.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owning user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Goal name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "targetInr": {
+          "type": "integer",
+          "description": "Target savings goal in INR."
+        },
+        "savedInr": {
+          "type": "integer",
+          "description": "Saved amount towards goal in INR."
+        },
+        "targetDate": {
+          "type": "string",
+          "description": "ISO date string YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "category": {
+          "type": "string",
+          "description": "Goal bucket category.",
+          "enum": ["Emergency", "Travel", "Tech", "Home", "Education", "Custom"],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "targetInr",
+        "savedInr",
+        "targetDate",
+        "category",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpendyRecurringItem": {
+      "title": "SpendyRecurringItem",
+      "description": "Monthly recurring bill, rent, or SIP reminder with due day and idempotent monthly log state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owning user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Recurring payment or SIP title.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "amountInr": {
+          "type": "integer",
+          "description": "Recurring amount in INR."
+        },
+        "type": {
+          "type": "string",
+          "description": "Expense or income direction.",
+          "enum": ["expense", "income"],
+          "maxLength": 16
+        },
+        "category": {
+          "type": "string",
+          "description": "Transaction category.",
+          "enum": [
+            "Food & Dining",
+            "Rent & Bills",
+            "Commute & Fuel",
+            "Groceries",
+            "Shopping",
+            "Entertainment",
+            "Salary & Income",
+            "Investment Transfer"
+          ],
+          "maxLength": 40
+        },
+        "rail": {
+          "type": "string",
+          "description": "Payment rail.",
+          "enum": ["GPay UPI", "PhonePe UPI", "Paytm UPI", "BHIM UPI", "Bank Transfer"],
+          "maxLength": 24
+        },
+        "upiHandle": {
+          "type": "string",
+          "description": "Counterparty UPI handle or bank reference.",
+          "maxLength": 80
+        },
+        "dueDay": {
+          "type": "integer",
+          "description": "Monthly due day (1..31)."
+        },
+        "lastLoggedMonth": {
+          "type": "string",
+          "description": "Month key (YYYY-MM) when last logged, or empty string.",
+          "maxLength": 7
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "amountInr",
+        "type",
+        "category",
+        "rail",
+        "upiHandle",
+        "dueDay",
+        "lastLoggedMonth",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/SpendyProfile" },
+      "description": "User financial profile and monthly budget/investment targets."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/SpendyTransaction" },
+      "description": "User-scoped UPI and bank transactions."
+    },
+    "/categoryBudgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/SpendyCategoryBudget" },
+      "description": "User-scoped monthly category budget caps."
+    },
+    "/investments/{investmentId}": {
+      "schema": { "$ref": "#/entities/SpendyInvestment" },
+      "description": "User-scoped investment portfolio holdings."
+    },
+    "/savingsGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/SpendyGoal" },
+      "description": "User-scoped savings goals and target progress."
+    },
+    "/recurringItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SpendyRecurringItem" },
+      "description": "User-scoped recurring monthly bills and SIP reminders."
+    }
+  }
+}
